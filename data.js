@@ -84,7 +84,7 @@ window.SITE_DATA = {
       "date": "2026-12-14",
       "cover": "https://s41.ax1x.com/2026/12/14/pu98yz6.jpg",
       "summary": "摘要测试",
-      "content": "正文测试\n![图片说明测试]https://s41.ax1x.com/2026/12/14/pu98yz6.jpg"
+      "content": "正文测试\n![图片说明测试](https://s41.ax1x.com/2026/12/14/pu98yz6.jpg)"
     }
   ]
 };
