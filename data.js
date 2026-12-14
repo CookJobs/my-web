@@ -2,7 +2,7 @@
 window.SITE_DATA = {
   "profile": {
     "name": "mornrain",
-    "signature": "做自己的太阳୧꒰•̀ᴗ•́꒱୨",
+    "signature": "法哭所有人",
     "avatar": "https://s41.ax1x.com/2026/12/14/pu98yz6.jpg",
     "cover": "https://s41.ax1x.com/2026/12/14/pu98cQK.jpg",
     "interests": [
@@ -70,7 +70,7 @@ window.SITE_DATA = {
   ],
   "carousel": [
     {
-      "url": "https://s41.ax1x.com/2026/12/14/pu98HQf.jpg",
+      "url": "https://s41.ax1x.com/2026/12/14/pu9w5FO.png",
       "caption": ""
     },
     {
