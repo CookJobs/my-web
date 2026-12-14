@@ -2,7 +2,7 @@
 window.SITE_DATA = {
   "profile": {
     "name": "mornrain",
-    "signature": "欢迎光临小站",
+    "signature": "welcome",
     "avatar": "https://s41.ax1x.com/2026/12/14/pu98yz6.jpg",
     "cover": "https://s41.ax1x.com/2026/12/14/pu98cQK.jpg",
     "interests": [
