@@ -31,7 +31,8 @@ window.SITE_DATA = {
   "photos": [
     {
       "url": "https://s41.ax1x.com/2026/12/14/pu98qOS.png",
-      "caption": ""
+      "caption": "安魂曲",
+      "thumb": "https://s41.ax1x.com/2026/12/14/pu98qOS.th.png"
     }
   ],
   "moments": [
@@ -69,12 +70,14 @@ window.SITE_DATA = {
   ],
   "carousel": [
     {
-      "url": "https://s41.ax1x.com/2026/12/14/pu9w5FO.png",
-      "caption": ""
+      "url": "https://bee-reg-ab.imagency.cn/mr/202612/14/6b1fee92e1615.png",
+      "caption": "",
+      "thumb": "https://bee-reg-ab.imagency.cn/mr/202612/14/6b1fee92e1615.png"
     },
     {
       "url": "https://s41.ax1x.com/2026/12/14/pu98by8.png",
-      "caption": ""
+      "caption": "",
+      "thumb": "https://s41.ax1x.com/2026/12/14/pu98by8.th.png"
     }
   ],
   "articles": [
@@ -83,7 +86,8 @@ window.SITE_DATA = {
       "date": "2026-12-14",
       "cover": "https://s41.ax1x.com/2026/12/14/pu987SP.png",
       "summary": "卡了",
-      "content": "我草宝宝原来你长这样，怎么没有早点发照片给我，之前没回你消息是因为我被泥头车撞飞了，现在我复活了，我们重新来聊天吧，我觉得你长得挺可爱的。就是说真的长得好漂亮好漂亮，怎么能这么美呀，就是眼睛真的就是很大很圆，然后感觉眼睛里面有星星一样，真的特别特别的让人喜欢，而且特别特别的漂亮"
+      "content": "我草宝宝原来你长这样，怎么没有早点发照片给我，之前没回你消息是因为我被泥头车撞飞了，现在我复活了，我们重新来聊天吧，我觉得你长得挺可爱的。就是说真的长得好漂亮好漂亮，怎么能这么美呀，就是眼睛真的就是很大很圆，然后感觉眼睛里面有星星一样，真的特别特别的让人喜欢，而且特别特别的漂亮",
+      "coverThumb": "https://s41.ax1x.com/2026/12/14/pu987SP.th.png"
     }
   ]
 };

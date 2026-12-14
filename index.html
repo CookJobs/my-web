@@ -52,7 +52,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
 .carousel{position:relative;border-radius:var(--radius-lg);overflow:hidden;background:var(--fill-2);height:230px;margin-bottom:var(--space-4)}
 .carousel-track{position:absolute;inset:0;display:flex;transition:transform .6s var(--ease-sheet)}
 .carousel-slide{min-width:100%;height:100%;position:relative}
-.carousel-slide img{width:100%;height:100%;object-fit:cover;display:block}
+.carousel-slide img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
 .carousel-cap{position:absolute;left:0;right:0;bottom:0;padding:32px 16px 14px;color:#fff;font-size:var(--text-subhead);font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.6))}
 .carousel-dots{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:2}
 .carousel-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.5);border:0;padding:0;cursor:pointer;transition:background .2s,width .2s}
@@ -67,6 +67,9 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
 .photo-item:hover img{transform:scale(1.05)}
 .photo-cap{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;color:#fff;font-size:var(--text-footnote);text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.55))}
 .empty{text-align:center;color:var(--label-2);padding:var(--space-8) var(--space-4);font-size:var(--text-subhead)}
+.load-more{display:block;width:100%;min-height:44px;margin:var(--space-4) 0 var(--space-2);border:0;border-radius:12px;background:var(--fill-2);color:var(--label);font:600 15px/1 inherit;cursor:pointer}
+.load-more[hidden]{display:none}
+.load-more:active{opacity:.7}
 
 /* 朋友圈(纯展示,无点赞留言) */
 .moment{background:var(--bg-cell);border-radius:var(--radius-lg);padding:var(--space-4);margin-bottom:var(--space-4)}
@@ -204,6 +207,9 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
   function el(id) { return document.getElementById(id); }
   function txt(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
   function firstChar(s) { return (s || "我").trim().charAt(0) || "我"; }
+  // 兼容两种数据:老数据是单个链接字符串(大小图同一张);新数据是 {thumb:小图, url:大图}
+  function picThumb(x) { if (typeof x === "string") return x; return (x && (x.thumb || x.url)) || ""; }
+  function picFull(x) { if (typeof x === "string") return x; return (x && (x.url || x.thumb)) || ""; }
 
   /* ---------- 个人资料 ---------- */
   (function renderProfile() {
@@ -223,8 +229,13 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
     var box = el("carousel");
     if (!carouselItems.length) { box.innerHTML = '<div class="carousel-empty">在「更新内容」里添加轮播图片,即可自动播放</div>'; return; }
     var track = '<div class="carousel-track">';
-    carouselItems.forEach(function (it) {
-      track += '<div class="carousel-slide"><img src="' + txt(it.url) + '" alt="' + txt(it.caption || "") + '">' +
+    carouselItems.forEach(function (it, i) {
+      var thumb = txt(picThumb(it));
+      // 只有第一张立刻加载,其余先记在 data-src,轮到时再加载(省流量)
+      track += '<div class="carousel-slide"><img ' +
+        (i === 0 ? 'src="' + thumb + '"' : 'data-src="' + thumb + '"') +
+        ' data-full="' + txt(picFull(it)) + '" data-carousel-img' +
+        ' alt="' + txt(it.caption || "") + '" loading="lazy" decoding="async">' +
         (it.caption ? '<div class="carousel-cap">' + txt(it.caption) + "</div>" : "") + "</div>";
     });
     track += "</div>";
@@ -238,8 +249,17 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
     var idx = 0, timer = null;
     var total = carouselItems.length;
     var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var slideImgs = null;
+    function ensureLoaded(i) {
+      if (!slideImgs) slideImgs = Array.prototype.slice.call(slides.querySelectorAll("img"));
+      [i, (i + 1) % total].forEach(function (k) {
+        var im = slideImgs[k];
+        if (im && im.getAttribute("data-src")) { im.src = im.getAttribute("data-src"); im.removeAttribute("data-src"); }
+      });
+    }
     function go(n) {
       idx = (n + total) % total;
+      ensureLoaded(idx);
       slides.style.transform = "translateX(-" + (idx * 100) + "%)";
       dotEls.forEach(function (d, i) { d.setAttribute("aria-current", String(i === idx)); });
     }
@@ -256,10 +276,24 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
   (function renderPhotos() {
     var grid = el("photo-grid");
     if (!photos.length) { grid.innerHTML = '<div class="empty" style="grid-column:1/-1">还没有照片,打开「更新内容」添加图床图片吧。</div>'; return; }
-    grid.innerHTML = photos.map(function (p, i) {
-      return '<button class="photo-item" data-photo="' + i + '"><img src="' + txt(p.url) + '" alt="' + txt(p.caption || "照片") + '" loading="lazy">' +
-        (p.caption ? '<span class="photo-cap">' + txt(p.caption) + "</span>" : "") + "</button>";
-    }).join("");
+    var BATCH = 12, shown = 0;
+    var more = document.createElement("button"); more.className = "load-more"; more.textContent = "加载更多照片";
+    more.hidden = photos.length <= BATCH;
+    function appendPhotos() {
+      var next = Math.min(shown + BATCH, photos.length), html = "";
+      for (var i = shown; i < next; i++) {
+        var p = photos[i];
+        html += '<button class="photo-item" data-photo="' + i + '"><img data-lazy="' + txt(picThumb(p)) + '" alt="' + txt(p.caption || "照片") + '" loading="lazy" decoding="async">' +
+          (p.caption ? '<span class="photo-cap">' + txt(p.caption) + "</span>" : "") + "</button>";
+      }
+      grid.insertAdjacentHTML("beforeend", html);
+      shown = next;
+      more.textContent = "加载更多照片(还有 " + (photos.length - shown) + " 张)";
+      more.hidden = shown >= photos.length;
+    }
+    more.addEventListener("click", appendPhotos);
+    appendPhotos();
+    grid.parentNode.appendChild(more);
   })();
 
   /* ---------- 朋友圈(无点赞 / 留言) ---------- */
@@ -267,42 +301,80 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
     var box = el("moment-list");
     if (!moments.length) { box.innerHTML = '<div class="empty">还没有动态,打开「更新内容」写一条朋友圈吧。</div>'; return; }
     var name = profile.name || "我";
-    box.innerHTML = moments.map(function (m) {
-      var av = profile.avatar ? '<img src="' + txt(profile.avatar) + '" alt="">' : txt(firstChar(name));
-      var imgs = m.images || [];
-      var imgHtml = "";
-      if (imgs.length) {
-        imgHtml = '<div class="moment-imgs n' + Math.min(imgs.length, 4) + '">' +
-          imgs.map(function (u) { return '<img src="' + txt(u) + '" alt="动态图片" loading="lazy" data-moment-img>'; }).join("") + "</div>";
+    var BATCH = 10, shown = 0;
+    var more = document.createElement("button"); more.className = "load-more"; more.textContent = "加载更多动态";
+    more.hidden = moments.length <= BATCH;
+    function appendMoments() {
+      var next = Math.min(shown + BATCH, moments.length), html = "";
+      for (var i = shown; i < next; i++) {
+        var m = moments[i];
+        var av = profile.avatar ? '<img src="' + txt(profile.avatar) + '" alt="">' : txt(firstChar(name));
+        var imgs = m.images || [];
+        var imgHtml = "";
+        if (imgs.length) {
+          imgHtml = '<div class="moment-imgs n' + Math.min(imgs.length, 4) + '">' +
+            imgs.map(function (u) { return '<img data-lazy="' + txt(picThumb(u)) + '" data-full="' + txt(picFull(u)) + '" alt="动态图片" loading="lazy" decoding="async" data-moment-img>'; }).join("") + "</div>";
+        }
+        html += '<article class="moment">' +
+          '<div class="moment-top"><div class="avatar-sm">' + av + '</div><div><div class="moment-name">' + txt(name) + '</div><div class="moment-time">' + txt(m.time || "") + "</div></div></div>" +
+          (m.text ? '<div class="moment-text">' + txt(m.text) + "</div>" : "") +
+          imgHtml + "</article>";
       }
-      return '<article class="moment">' +
-        '<div class="moment-top"><div class="avatar-sm">' + av + '</div><div><div class="moment-name">' + txt(name) + '</div><div class="moment-time">' + txt(m.time || "") + "</div></div></div>" +
-        (m.text ? '<div class="moment-text">' + txt(m.text) + "</div>" : "") +
-        imgHtml + "</article>";
-    }).join("");
+      box.insertAdjacentHTML("beforeend", html);
+      shown = next;
+      more.textContent = "加载更多动态(还有 " + (moments.length - shown) + " 条)";
+      more.hidden = shown >= moments.length;
+    }
+    more.addEventListener("click", appendMoments);
+    appendMoments();
+    box.parentNode.appendChild(more);
   })();
 
   /* ---------- 文章 ---------- */
   (function renderArticles() {
     var box = el("article-list");
     if (!articles.length) { box.innerHTML = '<div class="empty">还没有文章,打开「更新内容」写一篇吧。</div>'; return; }
-    box.innerHTML = articles.map(function (a, i) {
-      return '<button class="article" data-article="' + i + '">' +
-        (a.cover ? '<img class="article-cover" src="' + txt(a.cover) + '" alt="" loading="lazy">' : "") +
-        '<h2 class="article-title">' + txt(a.title) + "</h2>" +
-        (a.summary ? '<p class="article-summary">' + txt(a.summary) + "</p>" : "") +
-        (a.date ? '<div class="article-date">' + txt(a.date) + "</div>" : "") + "</button>";
-    }).join("");
+    var BATCH = 10, shown = 0;
+    var more = document.createElement("button"); more.className = "load-more"; more.textContent = "加载更多文章";
+    more.hidden = articles.length <= BATCH;
+    function appendArticles() {
+      var next = Math.min(shown + BATCH, articles.length), html = "";
+      for (var i = shown; i < next; i++) {
+        var a = articles[i];
+        html += '<button class="article" data-article="' + i + '">' +
+          (a.cover ? '<img class="article-cover" data-lazy="' + txt(a.coverThumb || a.cover) + '" alt="" loading="lazy" decoding="async">' : "") +
+          '<h2 class="article-title">' + txt(a.title) + "</h2>" +
+          (a.summary ? '<p class="article-summary">' + txt(a.summary) + "</p>" : "") +
+          (a.date ? '<div class="article-date">' + txt(a.date) + "</div>" : "") + "</button>";
+      }
+      box.insertAdjacentHTML("beforeend", html);
+      shown = next;
+      more.textContent = "加载更多文章(还有 " + (articles.length - shown) + " 篇)";
+      more.hidden = shown >= articles.length;
+    }
+    more.addEventListener("click", appendArticles);
+    appendArticles();
+    box.parentNode.appendChild(more);
   })();
 
   /* ---------- 视图切换 ---------- */
   var titles = { profile: "个人资料", photos: "照片墙", moments: "朋友圈", articles: "文章" };
   var views = Array.prototype.slice.call(document.querySelectorAll("[data-view]"));
   var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-nav]"));
+  // 切到某个模块时,才把该模块的图片地址真正赋给 src(没切到的模块不下载图片)
+  function hydrateImages(v) {
+    var imgs = v.querySelectorAll("img[data-lazy]");
+    Array.prototype.forEach.call(imgs, function (im) {
+      im.src = im.getAttribute("data-lazy");
+      im.removeAttribute("data-lazy");
+    });
+  }
   function show(name) {
     views.forEach(function (v) {
-      if (v.dataset.view === name) { v.hidden = false; v.classList.remove("view-enter"); void v.offsetWidth; v.classList.add("view-enter"); }
-      else v.hidden = true;
+      if (v.dataset.view === name) {
+        v.hidden = false; v.classList.remove("view-enter"); void v.offsetWidth; v.classList.add("view-enter");
+        hydrateImages(v);
+      } else v.hidden = true;
     });
     tabs.forEach(function (b) { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     el("toolbar-title").textContent = titles[name] || "";
@@ -368,9 +440,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
 
   document.addEventListener("click", function (e) {
     var p = e.target.closest("[data-photo]");
-    if (p) { openLightbox(photos[+p.dataset.photo].url); return; }
+    if (p) { openLightbox(picFull(photos[+p.dataset.photo])); return; }
     var m = e.target.closest("[data-moment-img]");
-    if (m) { openLightbox(m.src); return; }
+    if (m) { openLightbox(m.getAttribute("data-full") || m.src || m.getAttribute("data-lazy")); return; }
+    var ci = e.target.closest("[data-carousel-img]");
+    if (ci) { openLightbox(ci.getAttribute("data-full") || ci.currentSrc || ci.src); return; }
     var ri = e.target.closest("[data-reader-img]");
     if (ri) { openLightbox(ri.src); return; }
     var a = e.target.closest("[data-article]");
