@@ -263,11 +263,52 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
       slides.style.transform = "translateX(-" + (idx * 100) + "%)";
       dotEls.forEach(function (d, i) { d.setAttribute("aria-current", String(i === idx)); });
     }
-    function play() { if (total > 1 && !reduce) { stop(); timer = setInterval(function () { go(idx + 1); }, 4000); } }
+    function play() { if (total > 1 && !reduce) { stop(); timer = setInterval(function () { go(idx + 1); }, 3000); } }
     function stop() { if (timer) { clearInterval(timer); timer = null; } }
     dotEls.forEach(function (d, i) { d.addEventListener("click", function () { go(i); play(); }); });
     box.addEventListener("mouseenter", stop);
     box.addEventListener("mouseleave", play);
+
+    // 手指/鼠标跟手滑动切换
+    var startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, moved = false;
+    function setTrack(x) { slides.style.transform = "translateX(calc(-" + (idx * 100) + "% + " + x + "px))"; }
+    function dragStart(x, y) {
+      startX = x; startY = y; dx = 0; dy = 0; moved = false; dragging = true;
+      stop(); slides.style.transition = "none";
+    }
+    function dragMove(x, y) {
+      if (!dragging) return;
+      dx = x - startX; dy = y - startY;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+      if (Math.abs(dx) > Math.abs(dy)) setTrack(dx);
+    }
+    function swallow(e) { e.stopPropagation(); e.preventDefault(); }
+    function dragEnd() {
+      if (!dragging) return;
+      dragging = false;
+      slides.style.transition = "";
+      var threshold = Math.max(45, box.clientWidth * 0.12);
+      if (moved && Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy)) go(idx + (dx < 0 ? 1 : -1));
+      else go(idx);
+      if (moved) { box.addEventListener("click", swallow, true); setTimeout(function () { box.removeEventListener("click", swallow, true); }, 350); }
+      play();
+    }
+    box.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) return;
+      dragStart(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    box.addEventListener("touchmove", function (e) {
+      if (e.touches.length !== 1) return;
+      dragMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    box.addEventListener("touchend", dragEnd);
+    box.addEventListener("touchcancel", function () { if (dragging) { dragging = false; slides.style.transition = ""; go(idx); play(); } });
+
+    // 桌面端鼠标拖拽(不影响单击放大)
+    box.addEventListener("mousedown", function (e) { if (e.button === 0) dragStart(e.clientX, e.clientY); });
+    window.addEventListener("mousemove", function (e) { if (dragging && e.buttons) dragMove(e.clientX, e.clientY); });
+    window.addEventListener("mouseup", function () { if (dragging) dragEnd(); });
+
     go(0);
     play();
   })();
