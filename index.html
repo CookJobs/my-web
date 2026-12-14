@@ -10,7 +10,7 @@
 /* ===== Apple 风格设计 token ===== */
 :root{color-scheme:light dark;--bg:#ffffff;--bg-2:#f2f2f7;--bg-grouped:#f2f2f7;--bg-cell:#ffffff;--bg-elevated:#f2f2f7;--label:#000000;--label-2:rgba(60,60,67,.73);--label-3:rgba(60,60,67,.3);--label-4:rgba(60,60,67,.18);--placeholder:rgba(60,60,67,.76);--separator:rgba(60,60,67,.29);--fill:rgba(120,120,128,.2);--fill-2:rgba(120,120,128,.12);--accent:#007aff;--accent-fill:#0071ec;--accent-text:#0062ce;--glass-bg:rgba(255,255,255,.55);--glass-border:rgba(255,255,255,.6);--glass-highlight:rgba(255,255,255,.7);--radius-sm:10px;--radius-md:14px;--radius-lg:22px;--radius-pill:999px;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--text-large-title:2.125rem;--text-title-1:1.75rem;--text-title-2:1.375rem;--text-title-3:1.25rem;--text-headline:1.0625rem;--text-body:1.0625rem;--text-subhead:.9375rem;--text-footnote:.8125rem;--text-caption-1:.75rem;--ease-sheet:cubic-bezier(.32,.72,0,1);--dur-base:.35s;--dur-fast:.15s}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--bg-2:#1c1c1e;--bg-grouped:#000;--bg-cell:#1c1c1e;--bg-elevated:#1c1c1e;--label:#fff;--label-2:rgba(235,235,245,.6);--label-3:rgba(235,235,245,.3);--label-4:rgba(235,235,245,.16);--placeholder:rgba(235,235,245,.6);--separator:rgba(84,84,88,.6);--fill:rgba(120,120,128,.36);--fill-2:rgba(120,120,128,.24);--accent:#0a84ff;--accent-fill:#0974df;--accent-text:#3f9eff;--glass-bg:rgba(30,30,32,.55);--glass-border:rgba(255,255,255,.12);--glass-highlight:rgba(255,255,255,.12)}}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;font-size:100%}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{-webkit-text-size-adjust:100%;font-size:100%}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue","PingFang SC","Microsoft YaHei",Arial,sans-serif;font-size:var(--text-body);line-height:1.45;color:var(--label);background:var(--bg-grouped);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .icon{width:24px;height:24px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 .icon--sm{width:19px;height:19px}
@@ -25,15 +25,19 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
 .toolbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:52px;padding:var(--space-2) var(--space-5)}
 .toolbar-title{font-size:1.0625rem;font-weight:600}
 .screen{padding:env(safe-area-inset-top) clamp(16px,4vw,20px) 0;max-width:720px;margin:0 auto}
-.tabbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + var(--space-2));transform:translateX(-50%);z-index:20;display:flex;gap:var(--space-1);padding:var(--space-1);border-radius:28px;width:min(96vw,470px);justify-content:space-around}
-.tab{flex:1;min-height:50px;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;border:0;border-radius:18px;color:var(--label-2);font:500 var(--text-caption-1)/1 sans-serif;cursor:pointer}
-.tab[aria-current="page"]{color:var(--accent-text);background:var(--fill-2)}
+.tabbar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + var(--space-2));transform:translateX(-50%);z-index:20;display:flex;gap:var(--space-1);padding:var(--space-1);border-radius:28px;width:min(96vw,470px);justify-content:space-around;overflow:hidden}
+.tab-indicator{position:absolute;top:var(--space-1);bottom:var(--space-1);left:0;width:0;background:var(--fill-2);border-radius:24px;pointer-events:none;z-index:0;transform:translateX(0);transition:transform .42s cubic-bezier(.34,1.32,.5,1),width .42s cubic-bezier(.34,1.32,.5,1),background .3s ease}
+.tab-indicator::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 0 var(--glass-highlight);pointer-events:none}
+.tab{position:relative;z-index:1;flex:1;min-height:50px;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:transparent;border:0;border-radius:24px;color:var(--label-2);font:500 var(--text-caption-1)/1 sans-serif;cursor:pointer;transition:color .25s ease}
+.tab[aria-current="page"]{color:var(--accent-text)}
+.tab[aria-current="page"] .icon{animation:tab-pop .42s cubic-bezier(.34,1.56,.5,1)}
+@keyframes tab-pop{0%{transform:scale(1)}45%{transform:scale(1.18) translateY(-2px)}100%{transform:scale(1)}}
 
 /* 视图 */
 .view{padding-top:var(--space-4);padding-bottom:var(--space-8)}
 .view[hidden]{display:none}
-.view-enter{animation:view-in var(--dur-base) var(--ease-sheet) both}
-@keyframes view-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view-enter{animation:view-in .38s cubic-bezier(.22,.68,.28,1) both}
+@keyframes view-in{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
 .list-section-header{padding:var(--space-4) var(--space-2) var(--space-2);font-size:var(--text-footnote);color:var(--label-2)}
 
 /* 资料卡头部 */
@@ -114,7 +118,8 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
 .lightbox img{max-width:100%;max-height:85vh;object-fit:contain;border-radius:8px}
 .lightbox-close{position:absolute;top:calc(env(safe-area-inset-top) + 16px);right:16px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.view-enter{animation:view-in-soft .2s ease-out!important}.tab-indicator{transition:transform .2s ease,width .2s ease!important}.tab[aria-current="page"] .icon{animation:none!important}}
+@keyframes view-in-soft{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-transparency:reduce){.glass,.toolbar,.tabbar{background:var(--bg-elevated);-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </head>
@@ -158,6 +163,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
   </main>
 
   <nav class="tabbar glass" aria-label="底部导航">
+    <span class="tab-indicator" id="tab-indicator" aria-hidden="true"></span>
     <button class="tab" data-nav="profile" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg><span>资料</span></button>
     <button class="tab" data-nav="photos"><svg class="icon" aria-hidden="true"><use href="#i-grid"></use></svg><span>照片墙</span></button>
     <button class="tab" data-nav="moments"><svg class="icon" aria-hidden="true"><use href="#i-chat"></use></svg><span>朋友圈</span></button>
@@ -410,6 +416,16 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
       im.removeAttribute("data-lazy");
     });
   }
+  var indicator = el("tab-indicator");
+  function moveIndicator(name, instant) {
+    var target = tabs.filter(function (b) { return b.dataset.nav === name; })[0];
+    if (!target) return;
+    if (instant) indicator.style.transition = "none";
+    // tab 相对 tabbar 的偏移 = offsetLeft;用 transform 滑动到该位置,宽度对齐该按钮
+    indicator.style.width = target.offsetWidth + "px";
+    indicator.style.transform = "translateX(" + target.offsetLeft + "px)";
+    if (instant) { void indicator.offsetWidth; indicator.style.transition = ""; }
+  }
   function show(name) {
     views.forEach(function (v) {
       if (v.dataset.view === name) {
@@ -418,10 +434,24 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
       } else v.hidden = true;
     });
     tabs.forEach(function (b) { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    moveIndicator(name);
     el("toolbar-title").textContent = titles[name] || "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-  tabs.forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.nav); }); });
+  tabs.forEach(function (b) {
+    b.addEventListener("pointerdown", function () { b.dataset.ptr = "1"; });
+    b.addEventListener("click", function () {
+      show(b.dataset.nav);
+      // 鼠标/触屏点击后移除焦点,避免残留蓝色焦点框;键盘操作(无 pointerdown)保留焦点框
+      if (b.dataset.ptr) { b.blur(); delete b.dataset.ptr; }
+    });
+  });
+  // 首次定位(不播放动画)+ 窗口尺寸变化时重新对齐
+  moveIndicator("profile", true);
+  window.addEventListener("resize", function () {
+    var cur = document.querySelector('.tab[aria-current="page"]');
+    if (cur) moveIndicator(cur.dataset.nav, true);
+  });
 
   /* ---------- 点击:图片放大 / 阅读文章 ---------- */
   var lb = el("lightbox");
