@@ -219,10 +219,11 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
   <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
 </defs></svg>
 
-<script src="data.js"></script>
 <script>
 (function () {
   "use strict";
+  // 所有初始化逻辑放进 boot(),等 data.js 加载完成后再执行
+  function boot() {
   var D;
   var base = window.SITE_DATA || {};
   try {
@@ -592,6 +593,36 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") { if (reader.classList.contains("open")) closeArticle(); else if (lb.classList.contains("open")) closeLightbox(); }
   });
+  }
+
+  /* ---------- 动态加载数据:每次换时间戳地址,绕过浏览器/CDN 缓存 ---------- */
+  function run() {
+    var url = "data.js?_=" + Date.now();
+    // 线上(http):用 fetch + no-store 拿到最新文件并解析;失败则回退到 script 标签
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      if (window.fetch) {
+        fetch(url, { cache: "no-store" })
+          .then(function (r) { if (!r.ok) throw 0; return r.text(); })
+          .then(function (t) {
+            var m = t.match(/SITE_DATA\s*=\s*(\{[\s\S]*\})\s*;?\s*$/);
+            if (m && m[1]) { try { window.SITE_DATA = new Function("return (" + m[1] + ")")(); } catch (e) {} }
+            boot();
+          })
+          .catch(function () { loadByScript(url); });
+        return;
+      }
+    }
+    // 本地(file)或不支持 fetch:用 script 标签(同样带时间戳)
+    loadByScript(url);
+  }
+  function loadByScript(url) {
+    var s = document.createElement("script");
+    s.src = url;
+    s.onload = function () { boot(); };
+    s.onerror = function () { boot(); }; // 加载失败也让页面正常显示空状态
+    document.head.appendChild(s);
+  }
+  run();
 })();
 </script>
 </body>
