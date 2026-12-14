@@ -32,6 +32,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
 .tab[aria-current="page"]{color:var(--accent-text)}
 .tab[aria-current="page"] .icon{animation:tab-pop .42s cubic-bezier(.34,1.56,.5,1)}
 @keyframes tab-pop{0%{transform:scale(1)}45%{transform:scale(1.18) translateY(-2px)}100%{transform:scale(1)}}
+@keyframes tool-icon-in{0%{opacity:.3;transform:scale(.8)}100%{opacity:1;transform:scale(1)}}
 
 /* 视图 */
 .view{padding-top:var(--space-4);padding-bottom:var(--space-8)}
@@ -127,7 +128,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
 <div class="app">
   <header class="toolbar glass">
     <div class="toolbar-title" id="toolbar-title">个人资料</div>
-    <svg class="icon icon--sm" aria-hidden="true" style="color:var(--label-2)"><use href="#i-user"></use></svg>
+    <svg class="icon icon--sm" id="toolbar-icon" aria-hidden="true" style="color:var(--label-2)"><use href="#i-user"></use></svg>
   </header>
 
   <main class="screen">
@@ -433,9 +434,22 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
         hydrateImages(v);
       } else v.hidden = true;
     });
-    tabs.forEach(function (b) { if (b.dataset.nav === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    var currentTab = null;
+    tabs.forEach(function (b) {
+      if (b.dataset.nav === name) { b.setAttribute("aria-current", "page"); currentTab = b; }
+      else b.removeAttribute("aria-current");
+    });
     moveIndicator(name);
     el("toolbar-title").textContent = titles[name] || "";
+    // 右上角图标跟随当前模块(取当前 tab 的图标),并轻微淡入弹动
+    if (currentTab) {
+      var srcUse = currentTab.querySelector("use");
+      var toolIcon = el("toolbar-icon");
+      if (srcUse && toolIcon) {
+        toolIcon.querySelector("use").setAttribute("href", srcUse.getAttribute("href"));
+        toolIcon.style.animation = "none"; void toolIcon.offsetWidth; toolIcon.style.animation = "tool-icon-in .35s ease-out";
+      }
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
   tabs.forEach(function (b) {
