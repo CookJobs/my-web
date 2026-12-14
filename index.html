@@ -219,19 +219,44 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
   <symbol id="i-close" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></symbol>
 </defs></svg>
 
-<script src="data.js"></script>
+<script src="data.js?v=20261215a"></script>
 <script>
 (function () {
   "use strict";
   var D;
-  try { var saved = localStorage.getItem("site_data"); D = saved ? JSON.parse(saved) : (window.SITE_DATA || {}); }
-  catch (e) { D = window.SITE_DATA || {}; }
+  var base = window.SITE_DATA || {};
+  try {
+    var saved = localStorage.getItem("site_data");
+    if (saved) {
+      var cache = JSON.parse(saved) || {};
+      // 字段级合并:本机缓存优先,但缓存里没有的字段(如后来新增的 links)从 data.js 补齐
+      D = {};
+      Object.keys(base).forEach(function (k) { D[k] = (cache[k] !== undefined) ? cache[k] : base[k]; });
+      Object.keys(cache).forEach(function (k) { if (D[k] === undefined) D[k] = cache[k]; });
+    } else D = base;
+  } catch (e) { D = base; }
   var profile = D.profile || {};
   var photos = Array.isArray(D.photos) ? D.photos : [];
   var moments = Array.isArray(D.moments) ? D.moments : [];
   var articles = Array.isArray(D.articles) ? D.articles : [];
   var carouselItems = Array.isArray(D.carousel) ? D.carousel : [];
   var links = Array.isArray(D.links) ? D.links : [];
+
+  // 自检面板:网址加 ?check=1 显示,方便排查线上数据是否加载正确
+  if (/[?&]check=1/.test(location.search)) {
+    var hasCache = false;
+    try { hasCache = !!localStorage.getItem("site_data"); } catch (e) {}
+    var panel = document.createElement("div");
+    panel.style.cssText = "position:fixed;top:60px;left:12px;right:12px;z-index:9999;background:rgba(0,0,0,.9);color:#0f0;padding:14px;font:12px/1.7 monospace;border-radius:12px;white-space:pre-wrap";
+    panel.textContent = "【数据自检】\n" +
+      "data.js 是否加载: " + (window.SITE_DATA ? "是" : "否 ❌") + "\n" +
+      "data.js 里 links 条数: " + (window.SITE_DATA && Array.isArray(window.SITE_DATA.links) ? window.SITE_DATA.links.length : "无 links 字段 ❌") + "\n" +
+      "本机是否有缓存: " + (hasCache ? "有(可能盖住data.js)" : "无") + "\n" +
+      "最终读到 links 条数: " + links.length + "\n" +
+      "用户名: " + (profile.name || "(空)") + "\n" +
+      "index.html 版本: 20261215a";
+    (function () { if (document.body) document.body.appendChild(panel); else document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(panel); }); })();
+  }
 
   function el(id) { return document.getElementById(id); }
   function txt(s) { var d = document.createElement("div"); d.textContent = s == null ? "" : String(s); return d.innerHTML; }
@@ -430,7 +455,10 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe 
   /* ---------- 更多(外链列表) ---------- */
   (function renderLinks() {
     var box = el("link-list");
-    if (!links.length) { box.innerHTML = '<div class="empty">还没有链接,打开「更新内容」添加吧。</div>'; return; }
+    if (!links.length) {
+      box.innerHTML = '<div class="empty">还没有链接。<div style="font-size:var(--text-footnote);color:var(--label-2);margin-top:10px;line-height:1.6;text-align:left">请确认线上已上传最新的 <b>data.js</b>(要含 links 内容),并强制刷新浏览器(Ctrl/Cmd+Shift+R)清除旧缓存。<br>也可用「更新内容.html」添加链接后重新导出上传。</div></div>';
+      return;
+    }
     box.innerHTML = '<div class="link-group">' + links.map(function (l) {
       var url = String(l.url || "").trim();
       var name = l.name || "链接";
