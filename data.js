@@ -92,9 +92,9 @@ window.SITE_DATA = {
   ],
   "links": [
     {
-      "name": "必应",
-      "url": "bing.com",
-      "desc": "测试"
+      "name": "新年倒计时",
+      "url": "27newyear.mornrain.xyz",
+      "desc": "2027新年倒计时"
     }
   ]
 };
